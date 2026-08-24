@@ -1,0 +1,36 @@
+# ---- version control / IDE ----
+.git
+.gitignore
+.github
+*.code-workspace
+.vscode
+.idea
+
+# ---- python ----
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+
+# ---- secrets & local config ----
+.env
+.env.*
+!.env.example
+
+# ---- docs & scratch files not needed at runtime ----
+*.docx
+excess/
+environment.yml
+
+# ---- docker itself ----
+Dockerfile
+docker-compose*.yml
+.dockerignore
+
+# ---- build output (regenerated inside the image) ----
+staticfiles/
