@@ -55,6 +55,38 @@ To stop it:
 docker compose down
 ```
 
+## Sample accounts
+
+The bundled `db.sqlite3` comes pre-populated with demo data, including 34 user
+accounts — one per role, plus 32 drivers. Log in at
+**http://localhost:8000/accounts/login/**.
+
+| Username | Password | Role / group | What it can reach |
+|---|---|---|---|
+| `admin` | `demo1234` | superuser, `managers` | Everything, including the Django admin at `/admin/` |
+| `smbiri` | `demo1234` | `clerks` | The trip log and analytics at `/app/`; read-only on logistics partners |
+| `tinotendac` | `demo1234` | `drivers` | Driver availability and the leaderboard at `/availability/` |
+
+> [!WARNING]
+> These are **demo credentials in a public repository** — treat them as
+> already compromised. Before putting this anywhere reachable from the
+> internet, change them and rotate `SECRET_KEY` in
+> `django_project/settings.py`.
+
+The remaining 31 driver accounts (`mgotami`, `tmoyo`, `tchikowore`, …) keep
+their original passwords and are there to make the analytics and leaderboard
+views look realistic, not to be logged into. Give one a password you know with:
+
+```bash
+docker compose exec web python manage.py changepassword mgotami
+```
+
+Or create your own superuser:
+
+```bash
+docker compose exec web python manage.py createsuperuser
+```
+
 ## What happens on `up`
 
 1. **Build** — a two-stage build compiles the dependencies in a throwaway
@@ -90,12 +122,16 @@ docker compose down -v && docker compose up --build
 
 ## Common tasks
 
-```bash
-docker compose exec web python manage.py createsuperuser
-```
+Regenerate the analytics report:
 
 ```bash
 docker compose exec web python manage.py generate_trip_report
+```
+
+Refresh the driver leaderboard:
+
+```bash
+docker compose exec web python manage.py update_leaderboard
 ```
 
 ```bash
