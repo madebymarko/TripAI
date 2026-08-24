@@ -27,7 +27,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = "django-insecure-qd5cz!!*6xn2rr&co8f_wy1vswyjop+ujlws5ffngceip$rp@k"
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = env.bool("DEBUG")
+DEBUG = env.bool("DEBUG", False)
 
 ALLOWED_HOSTS = ["*"]
 
@@ -56,6 +56,8 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    # Serves collected static files directly from gunicorn (no nginx needed).
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -91,7 +93,7 @@ WSGI_APPLICATION = "django_project.wsgi.application"
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
+        "NAME": env.str("SQLITE_PATH", str(BASE_DIR / "db.sqlite3")),
     }
 }
 
@@ -132,6 +134,15 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
+# Destination for `collectstatic`; served by WhiteNoise in production.
+STATIC_ROOT = BASE_DIR / "staticfiles"
+
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {
+        "BACKEND": "whitenoise.storage.CompressedStaticFilesStorage",
+    },
+}
 
 
 # Default primary key field type
@@ -156,12 +167,12 @@ EMAIL_HOST = 'smtp.gmail.com'
 EMAIL_PORT = 587
 EMAIL_USE_TLS = True
 EMAIL_HOST_USER = 'mark.magweregwede@students.uz.ac.zw'
-EMAIL_HOST_PASSWORD = env.str("EMAIL_HOST_PASSWORD")  # Set in .env
+EMAIL_HOST_PASSWORD = env.str("EMAIL_HOST_PASSWORD", "")  # Set in .env
 
 DEFAULT_FROM_EMAIL = 'Trip AI Reporting <mark.magweregwede@students.uz.ac.zw>'
 
 # Monthly report configuration
-MONTHLY_REPORT_RECIPIENTS = env.list("MONTHLY_REPORT_RECIPIENTS")
+MONTHLY_REPORT_RECIPIENTS = env.list("MONTHLY_REPORT_RECIPIENTS", [])
 
 # Optional: Delete report file after sending
 DELETE_REPORT_AFTER_EMAIL = False  # Set to True in production to clean up files

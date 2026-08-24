@@ -1,0 +1,33 @@
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: tripai:latest
+    container_name: tripai-web
+    restart: unless-stopped
+    env_file:
+      # Optional: the image ships working defaults for every setting.
+      - path: .env
+        required: false
+    environment:
+      # Overrides for anything not supplied by .env.
+      SQLITE_PATH: /app/data/db.sqlite3
+      DJANGO_SETTINGS_MODULE: django_project.settings
+    ports:
+      - "8000:8000"
+    volumes:
+      # SQLite database — survives rebuilds and `docker compose down`.
+      - tripai-data:/app/data
+      # CSV/PDF artefacts produced by the reporting management commands.
+      - tripai-reports:/app/reports
+    healthcheck:
+      test: ["CMD", "python", "/app/docker/healthcheck.py"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+
+volumes:
+  tripai-data:
+  tripai-reports:

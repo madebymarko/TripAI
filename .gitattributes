@@ -1,0 +1,14 @@
+# Keep container-facing files LF-only. A CRLF shebang breaks the entrypoint
+# when the repo is cloned on Windows with core.autocrlf=true.
+* text=auto eol=lf
+*.sh text eol=lf
+Dockerfile text eol=lf
+docker-compose.yml text eol=lf
+.dockerignore text eol=lf
+
+# Binary
+*.docx binary
+*.pdf binary
+*.png binary
+*.jpg binary
+*.sqlite3 binary
