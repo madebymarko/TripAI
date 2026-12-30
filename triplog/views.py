@@ -16,8 +16,8 @@ from .models import TruckCompany, Truck, Route, Driver, Trip, Product, TripProdu
 from .utils.utils import log_change
 from .utils.permissions import (
     ManagerRequiredMixin, ClerkOrManagerRequiredMixin, LogisticsReadOnlyMixin,
-    LogisticsEditMixin, DriverClerkManagerMixin, is_clerk, is_manager, is_driver,
-    is_clerk_or_manager, is_driver_clerk_or_manager
+    LogisticsEditMixin, is_clerk, is_manager, is_driver,
+    is_driver_clerk_or_manager
 )
 from django.db.models import Q
 from datetime import datetime
@@ -27,7 +27,7 @@ from .models import DriverLeaderboard, MonthlyDriverRanking
 import os
 import glob
 import json
-from django.http import FileResponse, Http404, JsonResponse
+from django.http import FileResponse, JsonResponse
 from django.conf import settings
 from django.apps import apps
 
@@ -88,10 +88,9 @@ class TruckCompanyDeleteView(LogisticsEditMixin, DeleteView):
     template_name = "truckCompany/truckcompany_delete.html"
     success_url = reverse_lazy("truckcompany_list")
 
-    def delete(self, request, *args, **kwargs):
-        obj = self.get_object()
+    def form_valid(self, form):
         log_change(self.request, self.object, message="deleted", action_flag=DELETION)
-        return super().delete(request, *args, **kwargs)
+        return super().form_valid(form)
 
 class TruckCompanyCreateView(LogisticsEditMixin, CreateView):
     model = TruckCompany
@@ -127,10 +126,9 @@ class TruckDeleteView(LogisticsEditMixin, DeleteView):
     template_name = "truck/truck_delete.html"
     success_url = reverse_lazy("truck_list")
 
-    def delete(self, request, *args, **kwargs):
-        obj = self.get_object()
+    def form_valid(self, form):
         log_change(self.request, self.object, message="deleted", action_flag=DELETION)
-        return super().delete(request, *args, **kwargs)
+        return super().form_valid(form)
 
 class TruckCreateView(LogisticsEditMixin, CreateView):
     model = Truck
@@ -166,10 +164,9 @@ class RouteDeleteView(LogisticsEditMixin, DeleteView):
     template_name = "route/route_delete.html"
     success_url = reverse_lazy("route_list")
 
-    def delete(self, request, *args, **kwargs):
-        obj = self.get_object()
+    def form_valid(self, form):
         log_change(self.request, self.object, message="deleted", action_flag=DELETION)
-        return super().delete(request, *args, **kwargs)
+        return super().form_valid(form)
 
 class RouteCreateView(LogisticsEditMixin, CreateView):
     model = Route
@@ -217,10 +214,9 @@ class DriverDeleteView(ManagerRequiredMixin, DeleteView):
     template_name = "driver/driver_delete.html"
     success_url = reverse_lazy("driver_list")
 
-    def delete(self, request, *args, **kwargs):
-        obj = self.get_object()
+    def form_valid(self, form):
         log_change(self.request, self.object, message="deleted", action_flag=DELETION)
-        return super().delete(request, *args, **kwargs)
+        return super().form_valid(form)
 
 class DriverCreateView(ManagerRequiredMixin, CreateView):
     model = Driver
@@ -368,10 +364,9 @@ class ProductDeleteView(ManagerRequiredMixin, DeleteView):
     template_name = "product/product_delete.html"
     success_url = reverse_lazy("product_list")
 
-    def delete(self, request, *args, **kwargs):
-        obj = self.get_object()
+    def form_valid(self, form):
         log_change(self.request, self.object, message="deleted", action_flag=DELETION)
-        return super().delete(request, *args, **kwargs)
+        return super().form_valid(form)
 
 class ProductCreateView(ManagerRequiredMixin, CreateView):
     model = Product
@@ -414,10 +409,9 @@ class TripProductDeleteView(ClerkOrManagerRequiredMixin, DeleteView):
     template_name = "tripProduct/tripproduct_delete.html"
     success_url = reverse_lazy("tripproduct_list")
 
-    def delete(self, request, *args, **kwargs):
-        obj = self.get_object()
+    def form_valid(self, form):
         log_change(self.request, self.object, message="deleted", action_flag=DELETION)
-        return super().delete(request, *args, **kwargs)
+        return super().form_valid(form)
 
 class TripProductCreateView(ClerkOrManagerRequiredMixin, CreateView):
     model = TripProduct
@@ -429,7 +423,7 @@ class TripProductCreateView(ClerkOrManagerRequiredMixin, CreateView):
         trip_product = form.save(commit=False)
         trip_product.trip = trip
         trip_product.save()
-        response = super().form_valid(form)
+        self.object = trip_product
         log_change(self.request, self.object, message="created", action_flag=ADDITION)
 
         if "save_and_add_another" in self.request.POST:
@@ -485,10 +479,9 @@ class TripRouteDeleteView(ClerkOrManagerRequiredMixin, DeleteView):
     template_name = "tripRoute/triproute_delete.html"
     success_url = reverse_lazy("triproute_list")
 
-    def delete(self, request, *args, **kwargs):
-        obj = self.get_object()
+    def form_valid(self, form):
         log_change(self.request, self.object, message="deleted", action_flag=DELETION)
-        return super().delete(request, *args, **kwargs)
+        return super().form_valid(form)
 
 class TripRouteCreateView(ClerkOrManagerRequiredMixin, CreateView):
     model = TripRoute
@@ -596,7 +589,7 @@ def predictive_analytics_dashboard(request):
     except Exception as e:
         print(f"Error generating analysis: {e}")
     
-    results_path = os.path.join('reports', 'predictive_analysis.json')
+    results_path = settings.BASE_DIR / 'reports' / 'ml_predictive_analysis.json'
     analysis_data = {}
     
     if os.path.exists(results_path):
@@ -615,7 +608,7 @@ def predictive_analytics_dashboard(request):
 def predictive_analysis_api(request):
     """API endpoint for predictive analysis data - managers only"""
     
-    results_path = os.path.join('reports', 'predictive_analysis.json')
+    results_path = settings.BASE_DIR / 'reports' / 'ml_predictive_analysis.json'
     
     if os.path.exists(results_path):
         with open(results_path, 'r') as f:

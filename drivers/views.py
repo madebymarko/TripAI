@@ -1,9 +1,7 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib import messages
-from django.contrib.auth.models import Group
 from django.http import JsonResponse
-from django.views.decorators.csrf import csrf_exempt
 import json
 from .models import DriverAvailability
 
@@ -31,7 +29,7 @@ def driver_availability_dashboard(request):
     
     if not (user_is_clerk or user_is_driver):
         messages.error(request, "You don't have permission to access this page.")
-        return redirect('dashboard')
+        return redirect('home')
     
     # Get all driver availabilities
     availabilities = DriverAvailability.objects.select_related(
@@ -89,7 +87,6 @@ def update_driver_availability(request):
 
 @login_required
 @user_passes_test(is_clerk_or_manager)  # Include managers
-@csrf_exempt
 def toggle_driver_availability(request):
     """AJAX endpoint for clerks/managers to toggle driver availability"""
     if request.method == 'POST':

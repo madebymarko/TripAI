@@ -1,9 +1,8 @@
 from django.contrib.auth.decorators import login_required, user_passes_test
+from django.contrib.auth.views import redirect_to_login
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
-from django.core.exceptions import PermissionDenied
-from django.shortcuts import redirect, render
+from django.shortcuts import redirect
 from django.contrib import messages
-from django.http import HttpResponseForbidden
 
 def is_clerk(user):
     """Check if user is in clerks group"""
@@ -25,6 +24,17 @@ def is_driver_clerk_or_manager(user):
     """Check if user is driver, clerk, or manager"""
     return is_driver(user) or is_clerk(user) or is_manager(user)
 
+def deny(request):
+    """Send anonymous users to log in and signed-in users to the home page.
+
+    Never redirects to the dashboard: that view uses these mixins itself, so
+    anyone without access would be redirected in a loop.
+    """
+    if not request.user.is_authenticated:
+        return redirect_to_login(request.get_full_path(), login_url='/accounts/login/')
+    messages.error(request, "You don't have permission to access this page.")
+    return redirect('home')
+
 class ManagerRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
     """Mixin for manager-only views"""
     login_url = '/accounts/login/'
@@ -33,8 +43,7 @@ class ManagerRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
         return is_manager(self.request.user)
     
     def handle_no_permission(self):
-        messages.error(self.request, "You don't have permission to access this page.")
-        return redirect('dashboard')
+        return deny(self.request)
 
 class ClerkOrManagerRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
     """Mixin for clerk or manager views"""
@@ -44,8 +53,7 @@ class ClerkOrManagerRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
         return is_clerk_or_manager(self.request.user)
     
     def handle_no_permission(self):
-        messages.error(self.request, "You don't have permission to access this page.")
-        return redirect('dashboard')
+        return deny(self.request)
 
 class LogisticsReadOnlyMixin(LoginRequiredMixin, UserPassesTestMixin):
     """Mixin for logistics partners - clerks can only view"""
@@ -55,8 +63,7 @@ class LogisticsReadOnlyMixin(LoginRequiredMixin, UserPassesTestMixin):
         return is_clerk_or_manager(self.request.user)
     
     def handle_no_permission(self):
-        messages.error(self.request, "You don't have permission to access this page.")
-        return redirect('dashboard')
+        return deny(self.request)
 
 class LogisticsEditMixin(LoginRequiredMixin, UserPassesTestMixin):
     """Mixin for logistics partners editing - managers only"""
@@ -66,8 +73,7 @@ class LogisticsEditMixin(LoginRequiredMixin, UserPassesTestMixin):
         return is_manager(self.request.user)
     
     def handle_no_permission(self):
-        messages.error(self.request, "You don't have permission to access this page.")
-        return redirect('dashboard')
+        return deny(self.request)
 
 class DriverClerkManagerMixin(LoginRequiredMixin, UserPassesTestMixin):
     """Mixin for views accessible to drivers, clerks, and managers"""
@@ -77,8 +83,7 @@ class DriverClerkManagerMixin(LoginRequiredMixin, UserPassesTestMixin):
         return is_driver_clerk_or_manager(self.request.user)
     
     def handle_no_permission(self):
-        messages.error(self.request, "You don't have permission to access this page.")
-        return redirect('dashboard')
+        return deny(self.request)
 
 # New mixins for Routes and Products management
 
@@ -91,8 +96,7 @@ class RouteViewMixin(LoginRequiredMixin, UserPassesTestMixin):
     
     def handle_no_permission(self):
         if self.request.user.is_authenticated:
-            messages.error(self.request, "You don't have permission to view routes. Only clerks and managers can access this page.")
-            return redirect('dashboard')
+            return deny(self.request)
         else:
             messages.warning(self.request, "Please log in to access this page.")
             return redirect('login')
@@ -110,8 +114,7 @@ class RouteEditMixin(LoginRequiredMixin, UserPassesTestMixin):
                 messages.warning(self.request, "Only managers can edit routes. You have read-only access.")
                 return redirect('route_list')
             else:
-                messages.error(self.request, "You don't have permission to edit routes. Only managers can make changes.")
-                return redirect('dashboard')
+                return deny(self.request)
         else:
             messages.warning(self.request, "Please log in to access this page.")
             return redirect('login')
@@ -125,8 +128,7 @@ class ProductViewMixin(LoginRequiredMixin, UserPassesTestMixin):
     
     def handle_no_permission(self):
         if self.request.user.is_authenticated:
-            messages.error(self.request, "You don't have permission to view products. Only clerks and managers can access this page.")
-            return redirect('dashboard')
+            return deny(self.request)
         else:
             messages.warning(self.request, "Please log in to access this page.")
             return redirect('login')
@@ -144,8 +146,7 @@ class ProductEditMixin(LoginRequiredMixin, UserPassesTestMixin):
                 messages.warning(self.request, "Only managers can edit products. You have read-only access.")
                 return redirect('product_list')
             else:
-                messages.error(self.request, "You don't have permission to edit products. Only managers can make changes.")
-                return redirect('dashboard')
+                return deny(self.request)
         else:
             messages.warning(self.request, "Please log in to access this page.")
             return redirect('login')

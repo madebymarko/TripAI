@@ -6,7 +6,7 @@ import os
 import json
 from datetime import date, timedelta
 from django.utils.timezone import now
-from triplog.hist_stats import generate_historical_stats, get_stats_for_date_range
+from triplog.hist_stats import get_stats_for_date_range
 
 class Command(BaseCommand):
     help = 'Exports comprehensive historical trip statistics'

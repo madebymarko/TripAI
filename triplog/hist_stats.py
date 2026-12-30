@@ -1,7 +1,7 @@
 from django.db.models import Sum, Avg, Count, F, Max, Q
 from django.utils.timezone import now, make_aware
 from datetime import datetime, timedelta, date
-from .models import Trip, TripRoute, Route, Driver, Truck
+from .models import Trip, TripRoute, Driver, Truck
 
 def get_stats_for_date_range(start_date, end_date=None):
     """Get comprehensive statistics for a specific date range"""

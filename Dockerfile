@@ -60,7 +60,7 @@ RUN mkdir -p /app/data /app/reports \
 
 # Bake the static files into the image so the container starts fast and can run
 # with a read-only application directory.
-RUN python manage.py collectstatic --noinput --clear
+RUN SECRET_KEY=build-only python manage.py collectstatic --noinput --clear
 
 RUN chown -R app:app /app
 USER app

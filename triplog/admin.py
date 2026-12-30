@@ -1,5 +1,5 @@
 from django.contrib import admin
-from import_export.admin import ImportExportModelAdmin, ExportMixin
+from import_export.admin import ImportExportModelAdmin
 from .models import Driver, Product, Route, Trip, TripProduct, TripRoute, Truck, TruckCompany
 from .resources import TripResource, TruckResource, DriverResource, RouteResource, TripProductResource, TripRouteResource, TruckCompanyResource, ProductResource
 
