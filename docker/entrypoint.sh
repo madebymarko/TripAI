@@ -3,6 +3,15 @@
 # process named by CMD (gunicorn by default, or anything passed to `docker run`).
 set -e
 
+# Without a SECRET_KEY from the environment, create one per installation and keep
+# it on the data volume so sessions survive restarts. settings.py reads the file.
+if [ -z "$SECRET_KEY" ]; then
+    KEY_FILE="$(dirname "$SQLITE_PATH")/.secret_key"
+    if [ ! -s "$KEY_FILE" ]; then
+        (umask 077 && python -c "import secrets; print(secrets.token_urlsafe(50))" > "$KEY_FILE")
+    fi
+fi
+
 echo "[entrypoint] applying database migrations..."
 python manage.py migrate --noinput
 

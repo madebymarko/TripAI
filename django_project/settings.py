@@ -10,7 +10,10 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.1/ref/settings/
 """
 
+import sys
 from pathlib import Path
+
+from django.core.exceptions import ImproperlyConfigured
 from environs import Env
 
 env = Env()
@@ -23,13 +26,23 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.1/howto/deployment/checklist/
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = "django-insecure-qd5cz!!*6xn2rr&co8f_wy1vswyjop+ujlws5ffngceip$rp@k"
-
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = env.bool("DEBUG", False)
 
-ALLOWED_HOSTS = ["*"]
+# Required outside development. In Docker, the entrypoint generates a key file
+# next to the database on first run.
+SQLITE_PATH = Path(env.str("SQLITE_PATH", str(BASE_DIR / "db.sqlite3")))
+SECRET_KEY_FILE = SQLITE_PATH.parent / ".secret_key"
+SECRET_KEY = env.str("SECRET_KEY", "")
+if not SECRET_KEY and SECRET_KEY_FILE.is_file():
+    SECRET_KEY = SECRET_KEY_FILE.read_text().strip()
+if not SECRET_KEY:
+    if not (DEBUG or "test" in sys.argv):
+        raise ImproperlyConfigured("Set SECRET_KEY, or DEBUG=True for local development.")
+    SECRET_KEY = "local-development-only"
+
+ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", ["localhost", "127.0.0.1"])
+CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", [])
 
 
 # Application definition
@@ -51,7 +64,6 @@ INSTALLED_APPS = [
     "import_export",
     "simple_history",
     "mathfilters",
-    "django_crontab",
 ]
 
 MIDDLEWARE = [
@@ -93,7 +105,7 @@ WSGI_APPLICATION = "django_project.wsgi.application"
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
-        "NAME": env.str("SQLITE_PATH", str(BASE_DIR / "db.sqlite3")),
+        "NAME": SQLITE_PATH,
     }
 }
 
@@ -158,30 +170,21 @@ SIMPLE_HISTORY_HISTORY_ID_USE_UUID = True
 SIMPLE_HISTORY_HISTORY_CHANGE_REASON_USE_TEXTFIELD = True
 SIMPLE_HISTORY_DELETE = False  # Keeps history after deletion
 
-# Email configuration for testing (console backend)
-# EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
-
-# For production, use SMTP backend:
-EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
-EMAIL_HOST = 'smtp.gmail.com'
-EMAIL_PORT = 587
+# Email: SMTP when a password is configured, otherwise printed to the console.
+EMAIL_HOST = env.str("EMAIL_HOST", "smtp.gmail.com")
+EMAIL_PORT = env.int("EMAIL_PORT", 587)
 EMAIL_USE_TLS = True
-EMAIL_HOST_USER = 'mark.magweregwede@students.uz.ac.zw'
-EMAIL_HOST_PASSWORD = env.str("EMAIL_HOST_PASSWORD", "")  # Set in .env
-
-DEFAULT_FROM_EMAIL = 'Trip AI Reporting <mark.magweregwede@students.uz.ac.zw>'
+EMAIL_HOST_USER = env.str("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = env.str("EMAIL_HOST_PASSWORD", "")
+EMAIL_BACKEND = (
+    "django.core.mail.backends.smtp.EmailBackend"
+    if EMAIL_HOST_PASSWORD
+    else "django.core.mail.backends.console.EmailBackend"
+)
+DEFAULT_FROM_EMAIL = env.str("DEFAULT_FROM_EMAIL", EMAIL_HOST_USER or "tripai@localhost")
 
 # Monthly report configuration
 MONTHLY_REPORT_RECIPIENTS = env.list("MONTHLY_REPORT_RECIPIENTS", [])
 
-# Optional: Delete report file after sending
-DELETE_REPORT_AFTER_EMAIL = False  # Set to True in production to clean up files
-
-# Crontab settings for monthly report generation
-CRONJOBS = [
-    # Test job - runs every 2 minutes for testing
-    ('*/2 * * * *', 'triplog.management.commands.send_monthly_report.Command', ['--force']),
-    
-    # Production job - runs on 25th of every month at 9 AM
-    # ('0 9 25 * *', 'triplog.management.commands.send_monthly_report.Command'),
-]
+# Optional: delete the report file after sending
+DELETE_REPORT_AFTER_EMAIL = False

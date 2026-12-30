@@ -1,19 +1,16 @@
-import os
 import pandas as pd
-import numpy as np
 from datetime import datetime, timedelta
+from django.conf import settings
 from django.core.management.base import BaseCommand
 from django.utils.timezone import now
-from triplog.models import Trip, TripRoute, Route, Product, TripProduct, Driver
+from triplog.models import TripRoute, TripProduct
 import json
 
 # ML imports with error handling
 try:
-    from sklearn.ensemble import RandomForestRegressor, GradientBoostingRegressor
-    from sklearn.linear_model import LinearRegression
+    from sklearn.ensemble import RandomForestRegressor
     from sklearn.model_selection import train_test_split
     from sklearn.metrics import mean_absolute_error, r2_score
-    from sklearn.preprocessing import StandardScaler, LabelEncoder
     ML_AVAILABLE = True
 except ImportError:
     ML_AVAILABLE = False
@@ -36,8 +33,8 @@ class Command(BaseCommand):
         analysis_results = analyzer.generate_full_analysis()
         
         # Save results to JSON for later use
-        results_path = os.path.join('reports', 'ml_predictive_analysis.json')
-        os.makedirs('reports', exist_ok=True)
+        results_path = settings.BASE_DIR / 'reports' / 'ml_predictive_analysis.json'
+        results_path.parent.mkdir(exist_ok=True)
         
         with open(results_path, 'w') as f:
             json.dump(analysis_results, f, indent=2, default=str)
@@ -65,7 +62,7 @@ class MLPredictiveAnalyzer:
             'product_distribution_forecast': self.ml_predict_product_distribution(),
             'route_efficiency_forecast': self.ml_forecast_route_efficiency(),
             'generated_at': datetime.now().isoformat(),
-            'ml_models_used': ['Random Forest', 'Gradient Boosting', 'Linear Regression']
+            'ml_models_used': ['Random Forest']
         }
     
     def ml_predict_product_distribution(self):

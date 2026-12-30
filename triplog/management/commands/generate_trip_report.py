@@ -1,15 +1,13 @@
 import os
 import matplotlib.pyplot as plt
-import matplotlib.dates as mdates
 from matplotlib.backends.backend_pdf import PdfPages
-import pandas as pd
 import seaborn as sns
 from datetime import datetime, timedelta
 from django.conf import settings
 from django.db.models import Sum, Count, Q, F
 from django.utils.timezone import now, make_aware
 from django.core.management.base import BaseCommand
-from triplog.models import Trip, TripRoute, Route, Driver, Truck, Product, TripProduct
+from triplog.models import Trip, TripRoute, Driver, TripProduct
 import numpy as np
 from collections import defaultdict
 from django.core.mail import EmailMessage
@@ -23,10 +21,10 @@ class TripReportGenerator:
         # Set up matplotlib style
         try:
             plt.style.use('seaborn-v0_8')
-        except:
+        except Exception:
             try:
                 plt.style.use('seaborn')
-            except:
+            except Exception:
                 plt.style.use('default')
         sns.set_palette("husl")
         
@@ -404,7 +402,7 @@ Active Drivers: {summary_stats['active_drivers']}
                         route_name = f"{trip_route.route.origin} → {trip_route.route.destination}"
                     else:
                         route_name = "Route not assigned"
-                except:
+                except Exception:
                     route_name = "Route not available"
                 
                 # Handle case where truck_company might be None

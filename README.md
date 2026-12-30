@@ -1,176 +1,119 @@
-# HCS-Final-Project
+# TripAI
 
-## DESIGN OF A WEB-BASED REAL-TIME DATA MANAGEMENT AND ANALYTICS PLATFORM
+[![CI](https://github.com/madebymarko/TripAI/actions/workflows/ci.yml/badge.svg)](https://github.com/madebymarko/TripAI/actions/workflows/ci.yml)
 
-This capstone project focuses on designing a web-based real-time logistics data management and analytics platform for Schweppes Zimbabwe Limited (SZL). This will replace the current inefficient, error-prone manual logistic management with a centralized automated platform. The system allows for real-time data logging, analytics, and visualization that shall be useful to distribution clerks, managers, and executives in decision-making. The transport logging, role-based access control, predictive analytics, and automated reporting will be integrated into the platform using an incremental development methodology. The platform’s design integrates modern technologies and data visualization tools to ensure scalability, security and usability
+A Django platform for logging delivery trips, tracking driver availability and reporting on fleet
+performance. It was my final-year computer science project at the University of Zimbabwe, designed around the
+distribution process at Schweppes Zimbabwe. All people, trips and vehicles in the demo data are invented.
 
-# Setup
-## Setup a Conda environment ...
+![Dashboard with deliveries, driver availability and on-time rate](docs/screenshots/dashboard.png)
 
-1. Install Miniconda by selecting the installer that fits your OS version. Once it is installed, you may have to restart your terminal (close it and open again).
+## What it does
 
-2. Navigate to this directory in the terminal.
+- **Trip log:** dispatches, products, routes, trucks and logistics partners, with create, edit and delete history.
+- **Three roles:** managers, clerks and drivers each see different parts of the app.
+- **Driver availability and leaderboard,** scored from completed trips.
+- **Reports:** weekly statistics as CSV and an illustrated PDF, with an optional monthly email.
+- **Forecasts:** a Random Forest model per product and route predicts the following week.
 
-3. Run the following command to create the conda environment:
+| Forecasts | Driver availability |
+|---|---|
+| ![Product forecast table](docs/screenshots/forecast.png) | ![Driver availability table](docs/screenshots/availability.png) |
 
-   ```bash
-   conda env create -f environment.yml
-   ```
+## How it works
 
-4. Activate the environment:
+```mermaid
+flowchart LR
+  U[Browser] --> G[Gunicorn and WhiteNoise]
+  G --> D[Django apps<br/>triplog, drivers, accounts, pages]
+  D --> S[(SQLite)]
+  M[Management commands] --> S
+  M --> P[pandas, scikit-learn, Matplotlib]
+  P --> R[CSV, JSON and PDF reports]
+  D --> R
+```
 
-   ```bash
-   conda activate HCS-env
-   ```
+Python 3.12 · Django 5.2 LTS · pandas · scikit-learn · Matplotlib · SQLite · Docker
 
-5. Run the Django development server:
+```
+triplog/              trips, products, routes, statistics, forecasts, reports
+  management/commands/  report, forecast and leaderboard jobs
+  utils/permissions.py  role checks for views
+drivers/              availability, status updates, leaderboard
+accounts/             user model and sign-in
+docker/               entrypoint and health check
+```
 
-   ```bash
-   python manage.py runserver
-   ```
-
----
-
-# Running with Docker
-
-The whole platform ships as a single container image — Python 3.12, all
-dependencies, the collected static files and a seeded SQLite database. No
-Conda, no local Python install required.
-
-**Prerequisites:** [Docker Desktop](https://docs.docker.com/get-docker/)
-(Windows/macOS) or Docker Engine + Compose plugin (Linux).
-
-## Quick start
+## Run it with Docker
 
 ```bash
-cp .env.example .env      # optional — the image ships working defaults
+git clone https://github.com/madebymarko/TripAI.git
+cd TripAI
 docker compose up --build
 ```
 
-The app is then available at **http://localhost:8000**.
-
-To stop it:
+Open http://localhost:8000. The demo trips date from 2025, so move them to the current week or the
+dashboard will look empty:
 
 ```bash
-docker compose down
+docker compose exec web python manage.py refresh_demo_dates
 ```
 
-## Sample accounts
-
-The bundled `db.sqlite3` comes pre-populated with demo data, including 34 user
-accounts — one per role, plus 32 drivers. Log in at
-**http://localhost:8000/accounts/login/**.
-
-| Username | Password | Role / group | What it can reach |
+| Username | Password | Role | Start at |
 |---|---|---|---|
-| `admin` | `demo1234` | superuser, `managers` | Everything, including the Django admin at `/admin/` |
-| `smbiri` | `demo1234` | `clerks` | The trip log and analytics at `/app/`; read-only on logistics partners |
-| `tinotendac` | `demo1234` | `drivers` | Driver availability and the leaderboard at `/availability/` |
+| `admin` | `demo1234` | Manager and administrator | `/app/`, `/admin/` |
+| `smbiri` | `demo1234` | Clerk | `/app/` |
+| `tinotendac` | `demo1234` | Driver | `/availability/` |
 
-> [!WARNING]
-> These are **demo credentials in a public repository** — treat them as
-> already compromised. Before putting this anywhere reachable from the
-> internet, change them and rotate `SECRET_KEY` in
-> `django_project/settings.py`.
+These passwords are public. Change them before putting the app anywhere reachable. The other driver
+accounts have no usable password.
 
-The remaining 31 driver accounts (`mgotami`, `tmoyo`, `tchikowore`, …) keep
-their original passwords and are there to make the analytics and leaderboard
-views look realistic, not to be logged into. Give one a password you know with:
+`docker compose down` stops the app and keeps its data. Add `-v` to also delete the data and start again.
+
+## Run it without Docker
 
 ```bash
-docker compose exec web python manage.py changepassword mgotami
+python3.12 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+export DEBUG=True
+python manage.py migrate
+python manage.py runserver
 ```
 
-Or create your own superuser:
+`environment.yml` creates the same environment with Conda.
+
+## Useful commands
+
+Run these after `python manage.py`, or `docker compose exec web python manage.py`.
+
+| Command | Purpose |
+|---|---|
+| `refresh_demo_dates` | Move the demo trips to the current week |
+| `generate_predictive_analysis` | Rebuild the forecasts |
+| `generate_trip_report` | Create the PDF report |
+| `update_leaderboard` | Recalculate driver scores |
+| `send_monthly_report --force` | Email the monthly report now |
+
+Settings are listed in [`.env.example`](.env.example). Outside Docker, `SECRET_KEY` is required unless
+`DEBUG=True`; the container generates its own. `RUN_SCHEDULER=true` turns on the monthly report job.
+
+## Tests
 
 ```bash
-docker compose exec web python manage.py createsuperuser
+ruff check .
+python manage.py test
 ```
 
-## What happens on `up`
+Tests cover role checks, trip and delete actions, driver status and statistics. CI also builds the image.
 
-1. **Build** — a two-stage build compiles the dependencies in a throwaway
-   `builder` stage and copies only the finished virtualenv into a slim runtime
-   image, so no compiler toolchain ships in the final image.
-2. **Static files** — `collectstatic` runs at build time and
-   [WhiteNoise](https://whitenoise.readthedocs.io/) serves the result straight
-   from Gunicorn, so no separate nginx container is needed.
-3. **Start** — `docker/entrypoint.sh` applies migrations and ensures the RBAC
-   groups (`clerks`, `managers`, `drivers`) exist, then execs Gunicorn.
-4. **Health** — a `HEALTHCHECK` polls the app every 30s; `docker ps` reports
-   the container as `healthy` once it is serving.
+## Limits
 
-The container runs as the unprivileged user `app` (uid 1000), never root.
+- **The forecasts are a demonstration.** There are only 80 trips to learn from, and validation scores (R²) on the
+  demo data range from good to worse than guessing the average. Do not use them for real planning.
+- SQLite suits one server. A busier deployment should move to PostgreSQL.
 
-## Data persistence
+## Contributing and licence
 
-Two named volumes keep state across rebuilds:
-
-| Volume | Mount point | Contents |
-|---|---|---|
-| `tripai-data` | `/app/data` | `db.sqlite3` |
-| `tripai-reports` | `/app/reports` | generated CSV/PDF reports |
-
-Both are seeded from the image the first time they are created, so a fresh
-`docker compose up` already contains the demo dataset.
-
-To start over from the shipped database:
-
-```bash
-docker compose down -v && docker compose up --build
-```
-
-## Common tasks
-
-Regenerate the analytics report:
-
-```bash
-docker compose exec web python manage.py generate_trip_report
-```
-
-Refresh the driver leaderboard:
-
-```bash
-docker compose exec web python manage.py update_leaderboard
-```
-
-```bash
-docker compose logs -f web
-```
-
-Open a shell inside the running container:
-
-```bash
-docker compose exec web bash
-```
-
-## Configuration
-
-All configuration is read from the environment (see `.env.example`):
-
-| Variable | Default | Purpose |
-|---|---|---|
-| `DEBUG` | `False` | Django debug mode — leave off outside local debugging |
-| `SQLITE_PATH` | `/app/data/db.sqlite3` | Location of the SQLite file |
-| `EMAIL_HOST_PASSWORD` | *(empty)* | Gmail app password for report emails; blank disables sending |
-| `MONTHLY_REPORT_RECIPIENTS` | *(empty)* | Comma-separated recipient list for the monthly report |
-
-## Running without Compose
-
-```bash
-docker build -t tripai:latest .
-```
-
-```bash
-docker run --rm -p 8000:8000 -v tripai-data:/app/data tripai:latest
-```
-
-## Note on scheduled reports
-
-`django-crontab` schedules the monthly report on the host's cron daemon, which
-a single-process container does not run. Inside Docker, trigger the job from
-the host scheduler instead:
-
-```bash
-docker compose exec -T web python manage.py send_monthly_report --force
-```
+Please open an issue and wait for a reply before starting work: see [CONTRIBUTING.md](CONTRIBUTING.md).
+The code is source-available under [PolyForm Noncommercial 1.0.0](LICENSE.md). Commercial use needs my
+written agreement.

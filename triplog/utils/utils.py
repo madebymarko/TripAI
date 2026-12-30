@@ -1,4 +1,4 @@
-from django.contrib.admin.models import LogEntry, ADDITION, CHANGE, DELETION
+from django.contrib.admin.models import LogEntry, CHANGE
 from django.contrib.contenttypes.models import ContentType
 
 def log_change(request, obj, message, action_flag=CHANGE):

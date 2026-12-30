@@ -1,10 +1,10 @@
 import csv
 import os
-from datetime import datetime, timedelta, date
+from datetime import datetime, timedelta
 from django.conf import settings
-from django.db.models import Sum, Avg, Count, F, Max, Q
+from django.db.models import Sum, Avg, Count, F, Q
 from django.utils.timezone import now, make_aware
-from .models import Trip, TripRoute, Route, Driver, Truck
+from .models import Trip, TripRoute, Driver
 
 def get_previous_week_stats():
     """Get stats from the previous week using historical CSV data"""
@@ -48,7 +48,7 @@ def get_previous_week_stats():
 
 def get_previous_month_stats():
     """Get stats from the previous month using historical CSV data"""
-    csv_file_path = os.path.join(settings.BASE_DIR, 'historical_trip_stats_full.csv')
+    csv_file_path = os.path.join(settings.BASE_DIR, 'reports/historical_trip_stats_full.csv')
     
     if not os.path.exists(csv_file_path):
         return {}

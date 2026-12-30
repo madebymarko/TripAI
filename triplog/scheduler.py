@@ -1,9 +1,7 @@
-import os
 import atexit
 import matplotlib
 # Set matplotlib to use non-GUI backend before any other matplotlib imports
 matplotlib.use('Agg')
-import matplotlib.pyplot as plt
 
 from apscheduler.schedulers.background import BackgroundScheduler
 from django.core.management import call_command
