@@ -7,7 +7,7 @@
 # The compiler toolchain lives only in this stage, so it never ships in the
 # final image.
 ###############################################################################
-FROM python:3.12-slim AS builder
+FROM python:3.15-slim AS builder
 
 ENV PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
@@ -32,7 +32,7 @@ RUN pip install --upgrade pip && pip install -r /tmp/requirements.txt
 # Slim image: interpreter + the prebuilt venv + application code. No compilers,
 # no pip cache, no build artefacts.
 ###############################################################################
-FROM python:3.12-slim AS runtime
+FROM python:3.15-slim AS runtime
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
